@@ -2189,7 +2189,7 @@ function actCodigo3(equipo){
 // Códigos viejos de KyriKiosco y KariKiosco siguen sirviendo
 const ACT_VIEJOS = ["kyrikiosco", "karikiosco"];
 function activacion(arrancar){
-  if (esEncargado) { arrancar(); return; }   // el encargado usa el kiosco del dueño, no necesita activación propia
+  if (KIOSCO?.codigo) { arrancar(); return; }   // los equipos unidos a un kiosco compartido (encargado u otro equipo del dueño) usan la activación del kiosco
   prepararUnirse();
   const kEq = LS_KEY + "-equipo", kAct = LS_KEY + "-activacion";
   let eq = null, guardado = null;
