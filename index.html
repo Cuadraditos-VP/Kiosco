@@ -561,6 +561,7 @@ dialog::backdrop{background:var(--scrim)}
         <button class="iconbtn" id="btnImport" title="Importar" aria-label="Importar datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/></svg></button>
       </div>
       <input type="file" id="fileImport" accept=".json,application/json" hidden>
+      <p class="note" style="text-align:center;margin-top:4px">Versión <span class="verApp"></span></p>
     </div>
   </div>
 </dialog>
@@ -666,6 +667,10 @@ const BASE_LOCAL = [];
 const LS_KEY = "kyrikiosco-v1";
 // Versión simple: solo mostrador y sin clave. Poner en true para habilitar mesas y clave de administrador en Ajustes.
 const VERSION_AVANZADA = false;
+// Número de versión que se ve en el Menú y en la pantalla inicial. Subirlo junto con sw.js.
+const VERSION_APP = 18;
+const pintarVersion = () => document.querySelectorAll(".verApp").forEach(el => el.textContent = VERSION_APP);
+pintarVersion(); document.addEventListener("DOMContentLoaded", pintarVersion);
 const usaClave = () => VERSION_AVANZADA && !!mesasCfg.conClave;
 let datosListos = false;   // la configuración guardada ya se leyó
 // Kiosco compartido: { codigo, rol: "dueno" | "encargado" }. El encargado solo vende y maneja la caja.
@@ -2460,7 +2465,7 @@ if ("serviceWorker" in navigator) {
     <button type="button" class="btn go" id="kioOk" style="width:100%;margin-top:12px;justify-content:center">Entrar al kiosco</button>
     </div>
     <button type="button" class="btn ghost" id="actVolver" style="width:100%;justify-content:center;margin-top:10px" hidden>Volver</button>
-    <p style="font-size:11px;opacity:.6;margin:14px 0 0">Versión 18</p>
+    <p style="font-size:11px;opacity:.6;margin:14px 0 0">Versión <span class="verApp"></span></p>
   </div>
 </div>
 <style>
