@@ -138,6 +138,8 @@ aside.tk{position:sticky;top:16px;width:100%;min-width:0;justify-self:stretch;al
   .bar .sum svg{width:22px;height:22px;flex:none;color:var(--muted)}
   aside.tk.open .bar .sum svg{transform:rotate(180deg)}
   .bar .go{padding:14px 26px;font-size:17px;border-radius:12px}
+  .bar .scanbtn{width:52px;height:52px;padding:0;border-radius:12px;flex:none}.bar .scanbtn svg{width:24px;height:24px}
+  .top #openScan{display:none}
 }
 .chev{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--chip)}
 .chev svg{width:18px;height:18px}
@@ -224,6 +226,14 @@ body.arrastrando{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .reg{font-weight:500;color:var(--muted);font-size:11px}
 /* Menú */
 dialog.sheet{width:min(420px,calc(100vw - 32px))}
+/* Código de barras */
+.codrow{display:flex;gap:8px}.codrow input{flex:1;min-width:0}
+.codrow .btn{flex:none;width:46px;padding:0}.codrow .btn svg,.scanbtn svg{width:20px;height:20px}
+.scanbox{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanbox i{position:absolute;left:10%;right:10%;top:50%;height:2px;background:var(--ember);box-shadow:0 0 8px var(--ember)}
+.scanmsg{margin:0;min-height:22px;font-weight:600;text-align:center}.scanmsg.ok{color:var(--accent)}.scanmsg.err{color:var(--danger)}
+.srow.flash{background:var(--ember-soft);transition:background .6s}
 .menu{display:grid;gap:8px}
 .menu .item{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:14px;font:600 16px var(--f-body);cursor:pointer;text-align:left}
 .menu .item svg{width:20px;height:20px;color:var(--accent);flex:none}
@@ -390,6 +400,7 @@ dialog::backdrop{background:var(--scrim)}
     <button class="menubtn solo-enc" id="encCaja" title="Caja" aria-label="Caja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V5h10v5"/><path d="M8 15h8"/></svg></button>
     <button class="menubtn lock solo-enc" id="encDueno" title="Entrar como dueño" aria-label="Entrar como dueño"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
     <button class="menubtn lock solo-caja" id="btnLogin" aria-label="Entrar con clave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+    <button class="menubtn" id="openScan" title="Escanear código" aria-label="Escanear código de barras" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button>
     <button class="menubtn solo-admin" id="openHist" title="Historial" aria-label="Historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
     <button class="menubtn solo-admin" id="openStock" title="Cargar stock" aria-label="Cargar stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></button>
     <button class="menubtn solo-admin" id="btnEditar" aria-label="Modo edición" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
@@ -418,6 +429,7 @@ dialog::backdrop{background:var(--scrim)}
       </div>
       <div class="bar">
         <button class="sum" id="barSum" aria-label="Ver ticket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg><span><b id="barTotal">$ 0</b><small id="barCant">Ticket vacío</small></span></button>
+        <button class="btn ghost scanbtn" id="openScan2" title="Escanear código" aria-label="Escanear código de barras" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button>
         <button class="btn go" id="cobrar2">Cobrar</button>
       </div>
     </aside>
@@ -476,6 +488,7 @@ dialog::backdrop{background:var(--scrim)}
       <div class="picker" id="itemPicker" hidden></div>
       <label class="fld" id="fCarpeta">Carpeta<select class="txt" id="itemCarpeta"></select></label>
       <label class="fld" id="fPrecio">Precio $<input class="num" id="itemPrecio" type="text" min="0" step="50" inputmode="numeric"></label>
+      <label class="fld" id="fCodigo">Código de barras<span class="codrow"><input class="txt" id="itemCodigo" placeholder="Escaneá o escribí el código" autocomplete="off" aria-label="Código de barras"><button type="button" class="btn ghost scanbtn" id="itemScan" title="Leer con la cámara" aria-label="Leer código con la cámara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></span></label>
       <div class="fila2" id="fNuevo">
         <label class="fld">Stock inicial<input class="num" id="itemStock" type="text" min="0" inputmode="numeric" placeholder="0"></label>
         <label class="fld">Costo c/u $<input class="num" id="itemCosto" type="text" min="0" step="50" inputmode="numeric" placeholder="—"></label>
@@ -551,6 +564,7 @@ dialog::backdrop{background:var(--scrim)}
         <button type="button" data-mode="sumar" aria-pressed="true">Sumar ingreso</button>
         <button type="button" data-mode="fijar" aria-pressed="false">Fijar cantidad</button>
       </div>
+      <button type="button" class="btn ghost scanbtn" id="stockScan" title="Escanear con la cámara" aria-label="Escanear productos con la cámara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Escanear</button>
     </header>
     <div class="body">
       <div class="colhead s srow" style="border:0;padding:0"><span></span><span>Producto</span><span class="r">Actual</span><span class="r" id="colIn">Ingresa</span><span class="r">Queda</span><span class="r">Costo c/u</span><span class="r">Precio</span></div>
@@ -594,6 +608,17 @@ dialog::backdrop{background:var(--scrim)}
       <div hidden><div id="editRows"></div><button type="button" id="addProd"></button><button type="button" id="addFold"></button></div>
     </div>
     <footer><button type="button" class="btn go" data-close>Listo</button></footer>
+  </div>
+</dialog>
+
+<dialog id="dlgScan" class="sheet">
+  <div class="dlg">
+    <header><h3>Escanear</h3><button type="button" class="xclose" data-close aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="body">
+      <div class="scanbox"><video id="scanVid" playsinline muted></video><i></i></div>
+      <p class="scanmsg" id="scanMsg">Apuntá la cámara al código de barras</p>
+      <button type="button" class="btn go" id="scanCrear" hidden>Crear producto con este código</button>
+    </div>
   </div>
 </dialog>
 
@@ -944,11 +969,7 @@ document.addEventListener("click", e => {
   if (b.dataset.quitar) { pedirEliminar(b.dataset.quitar); return; }
   const {p, m} = b.dataset;
   if (p && sinCaja()) { toast("Caja cerrada"); return; }
-  if (p) {
-    const prod = productos.find(x=>x.id===p);
-    if (prod && (carrito[p]||0) >= disponible(prod)) { toast(disponible(prod) ? `Solo hay ${disponible(prod)} de ${prod.nombre}` : `Sin stock de ${prod.nombre}`); return; }
-    carrito[p]=(carrito[p]||0)+1; if (cuentaActiva!==null) guardarMesas(); render();
-  }
+  if (p) { const err = sumarAlTicket(p); if (err) { toast(err); return; } }
   if (m && carrito[m]) { carrito[m]--; if (!carrito[m]) delete carrito[m]; if (cuentaActiva!==null) guardarMesas(); render(); }
   if (b.dataset.mesa !== undefined) { const n = b.dataset.mesa === "" ? null : Number(b.dataset.mesa); irA(cuentaActiva === n ? null : n); return; }
   if (b.dataset.fold) { carpetaActual = b.dataset.fold; render(); window.scrollTo({top:0}); return; }
@@ -956,6 +977,14 @@ document.addEventListener("click", e => {
   if (b.dataset.print) { const v = ventas.find(x=>x.id===b.dataset.print); if (v) imprimir(v); }
   if (b.hasAttribute("data-close")) b.closest("dialog").close();
 });
+// Suma uno al ticket. Devuelve el motivo si no se puede.
+function sumarAlTicket(id){
+  const prod = productos.find(x=>x.id===id);
+  if (!prod) return "Producto no encontrado";
+  if ((carrito[id]||0) >= disponible(prod)) return disponible(prod) ? `Solo hay ${disponible(prod)} de ${prod.nombre}` : `Sin stock de ${prod.nombre}`;
+  carrito[id]=(carrito[id]||0)+1; if (cuentaActiva!==null) guardarMesas(); render();
+  return null;
+}
 $("#limpiar").onclick = () => {
   const antes = {...carrito}, donde = cuentaActiva;
   vaciar(carrito); if (cuentaActiva!==null) guardarMesas(); render();
@@ -1914,16 +1943,17 @@ $("#formTitulo").addEventListener("submit", e => {
 
 /* ---------- Alta, edición y baja desde los cuadrados ---------- */
 let itemEd = null;   // { id|null, tipo, icono, imagen }
-function abrirItem(id){
+function abrirItem(id, codigo){
   const x = id ? productos.find(y => y.id === id) : null;
   itemEd = x ? { id: x.id, tipo: esCarpeta(x) ? "carpeta" : "producto", icono: x.icono || (esCarpeta(x) ? "📁" : "⭐"), imagen: x.imagen || null }
-             : (carpetaActual ? { id: null, tipo: "producto", icono: "⭐", imagen: null } : { id: null, tipo: "carpeta", icono: "📁", imagen: null });
+             : (carpetaActual || codigo ? { id: null, tipo: "producto", icono: "⭐", imagen: null } : { id: null, tipo: "carpeta", icono: "📁", imagen: null });
+  $("#itemCodigo").value = x ? (x.codigo || "") : (codigo || "");
   $("#itemNombre").value = x ? x.nombre : "";
   $("#itemPrecio").value = x && !esCarpeta(x) ? x.precio : "";
   $("#itemStock").value = ""; $("#itemCosto").value = "";
   const cs = carpetas(), cActual = x ? (enCarpetaValida(x) ? x.carpeta : "") : (carpetaActual || "");
   $("#itemCarpeta").innerHTML = `<option value="">Sin carpeta</option>` + cs.map(c => `<option value="${c.id}" ${c.id===cActual?"selected":""}>📁 ${esc(c.nombre)}</option>`).join("");
-  $("#itemTipo").hidden = !!x || !!carpetaActual;   // dentro de una carpeta solo productos
+  $("#itemTipo").hidden = !!x || !!carpetaActual || !!codigo;   // dentro de una carpeta (o al escanear) solo productos
   $("#itemDel").hidden = !x;
   $("#itemPicker").hidden = true; $("#itemErr").hidden = true;
   pintarItem();
@@ -1937,6 +1967,7 @@ function pintarItem(){
   $("#fPrecio").hidden = esC;
   $("#fCarpeta").hidden = esC || !carpetas().length;
   $("#fNuevo").hidden = esC || !!itemEd.id;
+  $("#fCodigo").hidden = esC;
   $("#itemIco").innerHTML = itemEd.imagen ? `<img src="${esc(rutaImg(itemEd.imagen))}" alt="">` : esc(itemEd.icono);
   if (!$("#itemPicker").hidden) {
     $("#itemPicker").innerHTML = `<div class="gal"><span class="label">Galería</span><div class="galg">${GALERIA.map(g => `<button type="button" data-gal="${g.f}" title="${esc(g.n)}" aria-label="${esc(g.n)}" aria-pressed="${itemEd.imagen === "galeria/"+g.f}"><img src="${rutaImg("galeria/"+g.f)}" alt="" loading="lazy"></button>`).join("")}</div><span class="label">Emojis</span></div>` + ICONOS.map(i => `<button type="button" data-ic="${i}" aria-pressed="${!itemEd.imagen && i===itemEd.icono}">${i}</button>`).join("")
@@ -1974,6 +2005,9 @@ $("#formItem").addEventListener("submit", e => {
   const esC = itemEd.tipo === "carpeta";
   const precio = Math.max(0, parseFloat($("#itemPrecio").value) || 0);
   if (!esC && !precio) { err.textContent = "Poné un precio"; err.hidden = false; $("#itemPrecio").focus(); return; }
+  const codigo = esC ? "" : $("#itemCodigo").value.trim();
+  const otro = codigo && productos.find(y => y.id !== itemEd.id && !esCarpeta(y) && y.codigo === codigo);
+  if (otro) { err.textContent = `Ese código ya es de ${otro.nombre}`; err.hidden = false; $("#itemCodigo").focus(); return; }
   let x = itemEd.id ? productos.find(y => y.id === itemEd.id) : null;
   if (!x) {
     x = esC ? { id: uid(), tipo: "carpeta", nombre } : { id: uid(), nombre, precio, stock: null };
@@ -1986,7 +2020,7 @@ $("#formItem").addEventListener("submit", e => {
   }
   x.nombre = nombre; x.icono = itemEd.icono;
   if (itemEd.imagen) x.imagen = itemEd.imagen; else delete x.imagen;
-  if (!esC) { x.precio = precio; const nc = $("#itemCarpeta").value; if (nc) x.carpeta = nc; else delete x.carpeta; }
+  if (!esC) { x.precio = precio; const nc = $("#itemCarpeta").value; if (nc) x.carpeta = nc; else delete x.carpeta; if (codigo) x.codigo = codigo; else delete x.codigo; }
   $("#dlgItem").close(); render(); guardarProductos();
   if ($("#dlgCaja").open) renderCaja();
 });
@@ -2007,6 +2041,141 @@ $("#confOk").onclick = () => {
   productos = productos.filter(p => p.id !== id);
   limpiarCarrito(); guardarMesas(); render(); guardarProductos(); toast("Eliminado");
 };
+
+/* ---------- Código de barras: lector (USB/Bluetooth) y cámara ---------- */
+const porCodigo = c => productos.find(p => !esCarpeta(p) && p.codigo && p.codigo === c);
+const puedeEditar = () => esAdmin && !esEncargado;
+// Qué hacer con un código según dónde está parado. Devuelve { ok, msg, crear, cerrar }.
+function destinoScan(){
+  if ($("#dlgItem").open) return c => { $("#itemCodigo").value = c; $("#itemErr").hidden = true; return { ok: true, cerrar: true }; };
+  if ($("#dlgStock").open) return scanStock;
+  if (document.querySelector("dialog[open]:not(#dlgScan)")) return null;
+  if (modoEdicion) return c => { const p = porCodigo(c); abrirItem(p ? p.id : null, p ? undefined : c); return { ok: true, cerrar: true }; };
+  return scanVenta;
+}
+function scanVenta(c){
+  const p = porCodigo(c);
+  if (!p) return { msg: `El código ${c} no está cargado`, crear: puedeEditar() ? c : null };
+  if (sinCaja()) return { msg: "Caja cerrada" };
+  const err = sumarAlTicket(p.id);
+  return err ? { msg: err } : { ok: true, msg: `${p.nombre} · ${pesos(p.precio)}` };
+}
+function scanStock(c){
+  const p = porCodigo(c);
+  if (!p) return { msg: `El código ${c} no está cargado. Agregalo en modo edición.` };
+  if (p.carpeta && $("#sf-"+p.carpeta)?.hidden) { stockAbiertas.add(p.carpeta); $("#sf-"+p.carpeta).hidden = false; $(`[data-sfold="${p.carpeta}"]`)?.setAttribute("aria-expanded", true); }
+  const inp = $("#in-"+p.id); if (!inp) return { msg: "No se encontró la fila de " + p.nombre };
+  inp.value = (parseInt(inp.value) || 0) + 1;
+  inp.dispatchEvent(new Event("input", { bubbles: true }));
+  const fila = inp.closest(".srow"); fila.scrollIntoView({ block: "center", behavior: "smooth" });
+  fila.classList.remove("flash"); void fila.offsetWidth; fila.classList.add("flash"); setTimeout(() => fila.classList.remove("flash"), 900);
+  return { ok: true, msg: `${p.nombre}: ${modoStock === "sumar" ? "ingresan" : "quedan"} ${inp.value}` };
+}
+function pitido(ok){
+  try { navigator.vibrate?.(ok ? 60 : [60, 60, 60]); } catch {}
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    const ctx = pitido.ctx ||= new A(), o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = ok ? 1500 : 300; g.gain.value = .08; o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + (ok ? .09 : .25));
+  } catch {}
+}
+// Lector de mano: escribe el código muy rápido y termina con Enter
+let scanBuf = "", scanT = 0, scanSnap = null;
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const ahora = performance.now();
+  if (ahora - scanT > 50) {   // empieza una ráfaga nueva: recordar lo que había en el campo
+    scanBuf = "";
+    const el = document.activeElement;
+    scanSnap = el && el.tagName === "INPUT" ? { el, val: el.value } : null;
+  }
+  scanT = ahora;
+  if (e.key === "Enter") {
+    const c = scanBuf.trim(); scanBuf = "";
+    if (c.length < 5) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (scanSnap && scanSnap.el.isConnected) { scanSnap.el.value = scanSnap.val; scanSnap.el.dispatchEvent(new Event("input", { bubbles: true })); }
+    leido(c, false);
+    return;
+  }
+  if (e.key.length === 1) scanBuf += e.key;
+}, true);
+// Un código leído (por lector o cámara)
+let scanFn = null, scanCodigoCrear = null;
+function leido(c, camara){
+  const fn = $("#dlgScan").open ? scanFn : destinoScan();
+  if (!fn) return;
+  const r = fn(c) || {};
+  pitido(!!r.ok);
+  if ($("#dlgScan").open) {
+    if (r.cerrar) { cerrarScan(); return; }
+    const m = $("#scanMsg"); m.textContent = r.msg || c; m.className = "scanmsg " + (r.ok ? "ok" : "err");
+    scanCodigoCrear = r.crear || null; $("#scanCrear").hidden = !scanCodigoCrear;
+    return;
+  }
+  if (r.crear) toastAccion(r.msg, "Crear producto", () => { abrirItem(null, r.crear); }, 8000);
+  else if (r.msg && (!r.ok || $("#dlgStock").open)) toast(r.msg);
+}
+// Cámara: usa el lector del navegador si lo tiene; si no (iPhone), baja uno la primera vez
+const FORMATOS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "codabar"];
+let detector = null;
+async function crearDetector(){
+  if (detector) return detector;
+  if ("BarcodeDetector" in window) {
+    try { const sop = await BarcodeDetector.getSupportedFormats(); const f = FORMATOS.filter(x => sop.includes(x)); if (f.length) return detector = new BarcodeDetector({ formats: f }); } catch {}
+  }
+  const m = await import("https://cdn.jsdelivr.net/npm/barcode-detector@3.0.8/dist/es/ponyfill.js");
+  return detector = new m.BarcodeDetector({ formats: FORMATOS });
+}
+const hayCamara = !!navigator.mediaDevices?.getUserMedia;
+for (const id of ["#openScan", "#openScan2", "#itemScan", "#stockScan"]) $(id).hidden = !hayCamara;
+let scanStream = null, scanVivo = 0, scanUltimo = { c: "", t: 0 };
+async function abrirScan(fn){
+  scanFn = fn; if (!fn) return;
+  const msg = $("#scanMsg"); msg.textContent = "Abriendo la cámara…"; msg.className = "scanmsg";
+  $("#scanCrear").hidden = true; scanCodigoCrear = null;
+  $("#dlgScan").showModal();
+  const vivo = ++scanVivo;
+  try {
+    const [st, det] = await Promise.all([
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }),
+      crearDetector()
+    ]);
+    if (vivo !== scanVivo || !$("#dlgScan").open) { st.getTracks().forEach(t => t.stop()); return; }
+    scanStream = st;
+    const v = $("#scanVid"); v.srcObject = st; await v.play();
+    msg.textContent = "Apuntá la cámara al código de barras";
+    const paso = async () => {
+      if (vivo !== scanVivo) return;
+      try {
+        if (v.readyState >= 2) {
+          const r = await det.detect(v);
+          const c = r[0]?.rawValue?.trim();
+          const ahora = Date.now();
+          if (c && vivo === scanVivo && !(c === scanUltimo.c && ahora - scanUltimo.t < 2000)) { scanUltimo = { c, t: ahora }; leido(c, true); }
+        }
+      } catch {}
+      if (vivo === scanVivo) setTimeout(paso, 150);
+    };
+    paso();
+  } catch (e) {
+    if (vivo !== scanVivo) return;
+    msg.className = "scanmsg err";
+    msg.textContent = e?.name === "NotAllowedError" ? "No hay permiso para usar la cámara. Habilitalo en los permisos del navegador."
+      : e?.name === "NotFoundError" ? "No se encontró una cámara." : "No se pudo abrir el lector. La primera vez necesita internet.";
+  }
+}
+function cerrarScan(){ if ($("#dlgScan").open) $("#dlgScan").close(); }
+$("#dlgScan").addEventListener("close", () => {
+  scanVivo++; scanFn = null;
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  $("#scanVid").srcObject = null;
+});
+$("#scanCrear").onclick = () => { const c = scanCodigoCrear; cerrarScan(); if (!c) return; abrirItem(null, c); };
+$("#openScan").onclick = $("#openScan2").onclick = () => abrirScan(destinoScan());
+$("#stockScan").onclick = () => abrirScan(scanStock);
+$("#itemScan").onclick = () => abrirScan(c => { $("#itemCodigo").value = c; $("#itemErr").hidden = true; return { ok: true, cerrar: true }; });
 
 function toast(t){ const el=$("#toast"); el.textContent=t; el.hidden=false; clearTimeout(el._t); el._t=setTimeout(()=>el.hidden=true,2200); }
 let ventaCobrada = null;
@@ -2157,7 +2326,7 @@ if ("serviceWorker" in navigator) {
     <button type="button" class="btn go" id="kioOk" style="width:100%;margin-top:12px;justify-content:center">Entrar al kiosco</button>
     </div>
     <button type="button" class="btn ghost" id="actVolver" style="width:100%;justify-content:center;margin-top:10px" hidden>Volver</button>
-    <p style="font-size:11px;opacity:.6;margin:14px 0 0">Versión 16</p>
+    <p style="font-size:11px;opacity:.6;margin:14px 0 0">Versión 17</p>
   </div>
 </div>
 <style>

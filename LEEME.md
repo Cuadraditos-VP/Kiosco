@@ -16,6 +16,16 @@ Los datos se guardan en cada dispositivo. Usá el botón de exportar para hacer 
   el código de activación (3 números) se saca con el generador de códigos.
 - La primera vez necesita internet. Abrila dos veces con conexión para que quede todo guardado.
 
+## Código de barras
+- Cada producto puede tener su código: en modo edición, abrí el producto y escaneá o escribí el
+  **Código de barras**. Si escaneás un código que no está cargado (en modo edición), se abre
+  *Nuevo producto* con el código ya puesto.
+- **Para vender:** escaneá el producto y se suma al ticket.
+- **Cargar stock:** con la ventana abierta, cada escaneo suma 1 en *Ingresa* de ese producto.
+- **Con lector de mano (USB o Bluetooth):** se enchufa y listo, no hay que tocar nada.
+- **Con la cámara:** botón del código de barras (en el celular, abajo al lado de *Cobrar*).
+  En iPhone la primera vez necesita internet para bajar el lector; después funciona sin conexión.
+
 ## Compartir el kiosco (dueño y encargado)
 - El dueño entra a **Menú → Ajustes → Compartir el kiosco**. La app sube sus datos a internet y le da un
   código de 6 números. Con **Enviar invitación** manda el link y el código por WhatsApp.
