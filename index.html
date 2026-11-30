@@ -499,6 +499,7 @@ dialog::backdrop{background:var(--scrim)}
   <div class="dlg">
     <header><h3 id="cajaTitulo">Caja</h3><button type="button" class="btn ghost" data-close>Cerrar</button></header>
     <div class="body" id="cajaBody"></div>
+    <div class="body solo-enc" style="padding-top:0"><button type="button" class="btn danger" id="encSalir" style="width:100%;justify-content:center">Salir del kiosco en este equipo</button></div>
   </div>
 </dialog>
 
@@ -2188,14 +2189,21 @@ function actCodigo3(equipo){
 }
 // Códigos viejos de KyriKiosco y KariKiosco siguen sirviendo
 const ACT_VIEJOS = ["kyrikiosco", "karikiosco"];
+const actValido = (c, eq) => { const x = actLimpiar(c); return x === actCodigo3(eq) || ACT_VIEJOS.some(cl => x === actLimpiar(actCodigo(cl, eq))); };
+// ¿Este equipo tiene activación propia? (el equipo principal del dueño sí; los que se sumaron con el código, no)
+function equipoActivado(){
+  let eq = null, guardado = null;
+  try { eq = localStorage.getItem(LS_KEY + "-equipo"); guardado = localStorage.getItem(LS_KEY + "-activacion"); } catch {}
+  return !!(eq && guardado && actValido(guardado, eq));
+}
 function activacion(arrancar){
   if (KIOSCO?.codigo) { arrancar(); return; }   // los equipos unidos a un kiosco compartido (encargado u otro equipo del dueño) usan la activación del kiosco
   prepararUnirse();
   const kEq = LS_KEY + "-equipo", kAct = LS_KEY + "-activacion";
-  let eq = null, guardado = null;
-  try { eq = localStorage.getItem(kEq); guardado = localStorage.getItem(kAct); } catch {}
-  const valido = c => { const x = actLimpiar(c); return x === actCodigo3(eq) || ACT_VIEJOS.some(cl => x === actLimpiar(actCodigo(cl, eq))); };
-  if (eq && guardado && valido(guardado)) { arrancar(); return; }
+  let eq = null;
+  try { eq = localStorage.getItem(kEq); } catch {}
+  const valido = c => actValido(c, eq);
+  if (equipoActivado()) { arrancar(); return; }
   // Sin activar: el número de equipo tiene que ser de 4 cifras (los viejos con letras se reemplazan)
   if (!/^\d{4}$/.test(eq || "")) {
     const r = new Uint32Array(1); crypto.getRandomValues(r);
@@ -2332,7 +2340,9 @@ function pintarCompartir(){
       <button type="button" class="btn go" id="compInvitar">Enviar invitación</button>
       <p>${mesasCfg.pinDueno ? "Tenés una clave del dueño. En otro equipo tuyo, entrá con el código y tocá el candado para tener todo." : "¿Querés usar otro equipo tuyo (por ejemplo, el celular) con todos los permisos? Creá una clave del dueño, entrá con el código y tocá el candado."}</p>
       <button type="button" class="btn ghost" id="compClaveDueno">${mesasCfg.pinDueno ? "Cambiar clave del dueño" : "Crear clave del dueño"}</button>
-      <button type="button" class="btn ghost" id="compCambiar">Cambiar código (saca a todos)</button>`;
+      <button type="button" class="btn ghost" id="compCambiar">Cambiar código (saca a todos)</button>
+      ${equipoActivado() ? "" : `<button type="button" class="btn danger" id="compSalir">Salir del kiosco en este equipo</button>`}`;
+    if ($("#compSalir")) $("#compSalir").onclick = e => salirDelKiosco(e.currentTarget);
     $("#compInvitar").onclick = invitarKiosco;
     $("#compClaveDueno").onclick = () => abrirLogin("nuevadueno");
     $("#compCambiar").onclick = () => {
@@ -2345,6 +2355,15 @@ function pintarCompartir(){
     $("#compCrear").onclick = compartirKiosco;
   }
 }
+// Salir del kiosco en este equipo: vuelve a la pantalla inicial (el kiosco y sus datos siguen intactos)
+function salirDelKiosco(b){
+  if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Tocá de nuevo para salir"; return; }
+  guardarKiosco(null);
+  try { localStorage.removeItem(LS_KEY + "-admin"); } catch {}
+  location.replace(location.pathname);
+}
+$("#encSalir").onclick = e => salirDelKiosco(e.currentTarget);
+$("#dlgCaja").addEventListener("close", () => { const b = $("#encSalir"); delete b.dataset.ok; b.textContent = "Salir del kiosco en este equipo"; });
 async function compartirKiosco(){
   const b = $("#compCrear"); b.disabled = true; b.textContent = "Compartiendo…";
   try {
