@@ -234,6 +234,14 @@ dialog.sheet{width:min(420px,calc(100vw - 32px))}
 .scanbox i{position:absolute;left:10%;right:10%;top:50%;height:2px;background:var(--ember);box-shadow:0 0 8px var(--ember)}
 .scanmsg{margin:0;min-height:22px;font-weight:600;text-align:center}.scanmsg.ok{color:var(--accent)}.scanmsg.err{color:var(--danger)}
 .srow.flash{background:var(--ember-soft);transition:background .6s}
+.codlista{display:grid;gap:6px;max-height:min(46vh,360px);overflow:auto}
+.codlista button{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:8px 10px;font:600 15px var(--f-body);cursor:pointer;text-align:left}
+.codlista .ico{width:36px;height:36px;flex:none;display:grid;place-items:center;font-size:22px;border-radius:9px;background:var(--chip);overflow:hidden}
+.codlista .ico img{width:100%;height:100%;object-fit:cover}
+.codlista small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.codnum{font-family:var(--f-num);font-weight:700;color:var(--ink)}
+#itemInfo{margin:-4px 0 0}
+.toast{inset:auto auto calc(20px + env(safe-area-inset-bottom,0px)) 50%;margin:0;border:0;overflow:visible;width:max-content;height:auto}
 .menu{display:grid;gap:8px}
 .menu .item{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:14px;font:600 16px var(--f-body);cursor:pointer;text-align:left}
 .menu .item svg{width:20px;height:20px;color:var(--accent);flex:none}
@@ -489,6 +497,7 @@ dialog::backdrop{background:var(--scrim)}
       <label class="fld" id="fCarpeta">Carpeta<select class="txt" id="itemCarpeta"></select></label>
       <label class="fld" id="fPrecio">Precio $<input class="num" id="itemPrecio" type="text" min="0" step="50" inputmode="numeric"></label>
       <label class="fld" id="fCodigo">Código de barras<span class="codrow"><input class="txt" id="itemCodigo" placeholder="Escaneá o escribí el código" autocomplete="off" aria-label="Código de barras"><button type="button" class="btn ghost scanbtn" id="itemScan" title="Leer con la cámara" aria-label="Leer código con la cámara" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></span></label>
+      <p class="hint" id="itemInfo" hidden></p>
       <div class="fila2" id="fNuevo">
         <label class="fld">Stock inicial<input class="num" id="itemStock" type="text" min="0" inputmode="numeric" placeholder="0"></label>
         <label class="fld">Costo c/u $<input class="num" id="itemCosto" type="text" min="0" step="50" inputmode="numeric" placeholder="—"></label>
@@ -552,6 +561,7 @@ dialog::backdrop{background:var(--scrim)}
         <button class="iconbtn" id="btnImport" title="Importar" aria-label="Importar datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/></svg></button>
       </div>
       <input type="file" id="fileImport" accept=".json,application/json" hidden>
+      <p class="note" style="text-align:center;margin-top:4px">Versión <span class="verApp"></span></p>
     </div>
   </div>
 </dialog>
@@ -617,12 +627,25 @@ dialog::backdrop{background:var(--scrim)}
     <div class="body">
       <div class="scanbox"><video id="scanVid" playsinline muted></video><i></i></div>
       <p class="scanmsg" id="scanMsg">Apuntá la cámara al código de barras</p>
-      <button type="button" class="btn go" id="scanCrear" hidden>Crear producto con este código</button>
+      <button type="button" class="btn go" id="scanCrear" hidden>Cargar este código</button>
     </div>
   </div>
 </dialog>
 
-<div class="toast" id="toast" hidden></div>
+<dialog id="dlgCodigo" class="sheet">
+  <div class="dlg">
+    <header><h3>Código nuevo</h3><button type="button" class="xclose" data-close aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="body">
+      <p class="hint" style="margin:0">El código <span class="codnum" id="codNum"></span> todavía no está cargado.</p>
+      <button type="button" class="btn go" id="codNuevo" style="padding:12px">Es un producto nuevo</button>
+      <p class="hint" style="margin:6px 0 0">¿O es uno que ya tenés? Elegilo y le queda este código:</p>
+      <input class="txt" id="codBuscar" placeholder="Buscar producto…" autocomplete="off" aria-label="Buscar producto">
+      <div class="codlista" id="codLista"></div>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" popover="manual" hidden></div>
 <div id="printArea"></div>
 
 <script>
@@ -644,6 +667,10 @@ const BASE_LOCAL = [];
 const LS_KEY = "kyrikiosco-v1";
 // Versión simple: solo mostrador y sin clave. Poner en true para habilitar mesas y clave de administrador en Ajustes.
 const VERSION_AVANZADA = false;
+// Número de versión que se ve en el Menú y en la pantalla inicial. Subirlo junto con sw.js.
+const VERSION_APP = 18;
+const pintarVersion = () => document.querySelectorAll(".verApp").forEach(el => el.textContent = VERSION_APP);
+pintarVersion(); document.addEventListener("DOMContentLoaded", pintarVersion);
 const usaClave = () => VERSION_AVANZADA && !!mesasCfg.conClave;
 let datosListos = false;   // la configuración guardada ya se leyó
 // Kiosco compartido: { codigo, rol: "dueno" | "encargado" }. El encargado solo vende y maneja la caja.
@@ -1257,6 +1284,13 @@ function achicar(file, lado){
       URL.revokeObjectURL(u); c.toBlob(b=>b?ok(b):ko(),"image/png"); };
     img.onerror=()=>{URL.revokeObjectURL(u);ko();}; img.src=u;
   });
+}
+// Achica la imagen y la deja lista para guardar en el producto
+async function guardarImagen(f){
+  const blob = await achicar(f, 160);
+  const assets = (modo==="db" && window.claude?.use) ? await window.claude.use("assets").catch(()=>null) : null;
+  return assets ? (await assets.upload(blob)).url
+    : await new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=ko; r.readAsDataURL(blob); });
 }
 $("#editRows").addEventListener("focusin", () => editando = true);
 $("#editRows").addEventListener("focusout", () => editando = false);
@@ -1943,10 +1977,12 @@ $("#formTitulo").addEventListener("submit", e => {
 
 /* ---------- Alta, edición y baja desde los cuadrados ---------- */
 let itemEd = null;   // { id|null, tipo, icono, imagen }
-function abrirItem(id, codigo){
+function abrirItem(id, codigo, opc = {}){
   const x = id ? productos.find(y => y.id === id) : null;
   itemEd = x ? { id: x.id, tipo: esCarpeta(x) ? "carpeta" : "producto", icono: x.icono || (esCarpeta(x) ? "📁" : "⭐"), imagen: x.imagen || null }
              : (carpetaActual || codigo ? { id: null, tipo: "producto", icono: "⭐", imagen: null } : { id: null, tipo: "carpeta", icono: "📁", imagen: null });
+  itemEd.desdeStock = !!opc.desdeStock; itemEd.despues = opc.despues || null;
+  $("#itemInfo").hidden = true;
   $("#itemCodigo").value = x ? (x.codigo || "") : (codigo || "");
   $("#itemNombre").value = x ? x.nombre : "";
   $("#itemPrecio").value = x && !esCarpeta(x) ? x.precio : "";
@@ -1959,6 +1995,7 @@ function abrirItem(id, codigo){
   pintarItem();
   $("#dlgItem").showModal();
   if (!x) $("#itemNombre").focus();
+  if (!x && codigo) buscarProductoWeb(codigo);
 }
 function pintarItem(){
   const esC = itemEd.tipo === "carpeta";
@@ -1966,7 +2003,7 @@ function pintarItem(){
   document.querySelectorAll("#itemTipo [data-tipo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tipo === itemEd.tipo));
   $("#fPrecio").hidden = esC;
   $("#fCarpeta").hidden = esC || !carpetas().length;
-  $("#fNuevo").hidden = esC || !!itemEd.id;
+  $("#fNuevo").hidden = esC || !!itemEd.id || itemEd.desdeStock;
   $("#fCodigo").hidden = esC;
   $("#itemIco").innerHTML = itemEd.imagen ? `<img src="${esc(rutaImg(itemEd.imagen))}" alt="">` : esc(itemEd.icono);
   if (!$("#itemPicker").hidden) {
@@ -1991,10 +2028,7 @@ $("#itemPicker").addEventListener("change", async e => {
   if (e.target.id !== "itemFile") return;
   const f = e.target.files?.[0]; if (!f || !f.type.startsWith("image/")) return;
   try {
-    const blob = await achicar(f, 160);
-    const assets = (modo==="db" && window.claude?.use) ? await window.claude.use("assets").catch(()=>null) : null;
-    itemEd.imagen = assets ? (await assets.upload(blob)).url
-      : await new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=ko; r.readAsDataURL(blob); });
+    itemEd.imagen = await guardarImagen(f);
     $("#itemPicker").hidden = true; pintarItem();
   } catch { toast("No se pudo cargar la imagen"); }
 });
@@ -2021,8 +2055,10 @@ $("#formItem").addEventListener("submit", e => {
   x.nombre = nombre; x.icono = itemEd.icono;
   if (itemEd.imagen) x.imagen = itemEd.imagen; else delete x.imagen;
   if (!esC) { x.precio = precio; const nc = $("#itemCarpeta").value; if (nc) x.carpeta = nc; else delete x.carpeta; if (codigo) x.codigo = codigo; else delete x.codigo; }
+  const despues = itemEd.despues;
   $("#dlgItem").close(); render(); guardarProductos();
   if ($("#dlgCaja").open) renderCaja();
+  if (despues) despues(x);
 });
 $("#itemDel").onclick = () => { const id = itemEd?.id; $("#dlgItem").close(); if (id) pedirEliminar(id); };
 let aEliminar = null;
@@ -2047,11 +2083,16 @@ const porCodigo = c => productos.find(p => !esCarpeta(p) && p.codigo && p.codigo
 const puedeEditar = () => esAdmin && !esEncargado;
 // Qué hacer con un código según dónde está parado. Devuelve { ok, msg, crear, cerrar }.
 function destinoScan(){
-  if ($("#dlgItem").open) return c => { $("#itemCodigo").value = c; $("#itemErr").hidden = true; return { ok: true, cerrar: true }; };
+  if ($("#dlgItem").open) return codigoEnItem;
   if ($("#dlgStock").open) return scanStock;
   if (document.querySelector("dialog[open]:not(#dlgScan)")) return null;
-  if (modoEdicion) return c => { const p = porCodigo(c); abrirItem(p ? p.id : null, p ? undefined : c); return { ok: true, cerrar: true }; };
+  if (modoEdicion) return c => { const p = porCodigo(c); if (p) { abrirItem(p.id); return { ok: true, cerrar: true }; } return { msg: `El código ${c} no está cargado`, crear: c, directo: true }; };
   return scanVenta;
+}
+function codigoEnItem(c){
+  $("#itemCodigo").value = c; $("#itemErr").hidden = true;
+  if (!itemEd?.id && !$("#itemNombre").value.trim()) buscarProductoWeb(c);
+  return { ok: true, cerrar: true };
 }
 function scanVenta(c){
   const p = porCodigo(c);
@@ -2062,7 +2103,7 @@ function scanVenta(c){
 }
 function scanStock(c){
   const p = porCodigo(c);
-  if (!p) return { msg: `El código ${c} no está cargado. Agregalo en modo edición.` };
+  if (!p) return { msg: `El código ${c} no está cargado`, crear: c, directo: true };
   if (p.carpeta && $("#sf-"+p.carpeta)?.hidden) { stockAbiertas.add(p.carpeta); $("#sf-"+p.carpeta).hidden = false; $(`[data-sfold="${p.carpeta}"]`)?.setAttribute("aria-expanded", true); }
   const inp = $("#in-"+p.id); if (!inp) return { msg: "No se encontró la fila de " + p.nombre };
   inp.value = (parseInt(inp.value) || 0) + 1;
@@ -2108,13 +2149,14 @@ function leido(c, camara){
   if (!fn) return;
   const r = fn(c) || {};
   pitido(!!r.ok);
+  if (r.crear && r.directo) { cerrarScan(); elegirCodigo(r.crear); return; }
   if ($("#dlgScan").open) {
     if (r.cerrar) { cerrarScan(); return; }
     const m = $("#scanMsg"); m.textContent = r.msg || c; m.className = "scanmsg " + (r.ok ? "ok" : "err");
     scanCodigoCrear = r.crear || null; $("#scanCrear").hidden = !scanCodigoCrear;
     return;
   }
-  if (r.crear) toastAccion(r.msg, "Crear producto", () => { abrirItem(null, r.crear); }, 8000);
+  if (r.crear) toastAccion(r.msg, "Cargarlo", () => elegirCodigo(r.crear), 8000);
   else if (r.msg && (!r.ok || $("#dlgStock").open)) toast(r.msg);
 }
 // Cámara: usa el lector del navegador si lo tiene; si no (iPhone), baja uno la primera vez
@@ -2172,12 +2214,109 @@ $("#dlgScan").addEventListener("close", () => {
   if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
   $("#scanVid").srcObject = null;
 });
-$("#scanCrear").onclick = () => { const c = scanCodigoCrear; cerrarScan(); if (!c) return; abrirItem(null, c); };
+$("#scanCrear").onclick = () => { const c = scanCodigoCrear; cerrarScan(); if (c) elegirCodigo(c); };
 $("#openScan").onclick = $("#openScan2").onclick = () => abrirScan(destinoScan());
 $("#stockScan").onclick = () => abrirScan(scanStock);
-$("#itemScan").onclick = () => abrirScan(c => { $("#itemCodigo").value = c; $("#itemErr").hidden = true; return { ok: true, cerrar: true }; });
+$("#itemScan").onclick = () => abrirScan(codigoEnItem);
+$("#itemCodigo").addEventListener("change", e => { const c = e.target.value.trim(); if (c && !itemEd?.id && !$("#itemNombre").value.trim()) buscarProductoWeb(c); });
 
-function toast(t){ const el=$("#toast"); el.textContent=t; el.hidden=false; clearTimeout(el._t); el._t=setTimeout(()=>el.hidden=true,2200); }
+/* Código que no está cargado: elegir de qué producto es, o crear uno nuevo */
+let codElegir = null;
+function elegirCodigo(c){
+  if (!puedeEditar()) { toast(`El código ${c} no está cargado`); return; }
+  const otro = document.querySelector("dialog[open]:not(#dlgStock):not(#dlgCodigo)");
+  if (otro) otro.close();
+  codElegir = { c, desde: $("#dlgStock").open ? "stock" : modoEdicion ? "edicion" : "venta" };
+  $("#codNum").textContent = c; $("#codBuscar").value = "";
+  pintarCodLista();
+  $("#dlgCodigo").showModal();
+  $("#codNuevo").focus();
+}
+function pintarCodLista(){
+  const q = $("#codBuscar").value.trim().toLowerCase();
+  const lista = productos.filter(p => !esCarpeta(p) && (!q || p.nombre.toLowerCase().includes(q)))
+    .sort((a, b) => (!!a.codigo - !!b.codigo) || a.nombre.localeCompare(b.nombre, "es"));
+  const carp = id => productos.find(x => x.id === id && esCarpeta(x))?.nombre;
+  $("#codLista").innerHTML = lista.length ? lista.map(p => `<button type="button" data-asignar="${p.id}"><span class="ico" aria-hidden="true">${icoHTML(p)}</span><span>${esc(p.nombre)}<small>${[carp(p.carpeta), p.codigo ? "Ya tiene otro código: se reemplaza" : ""].filter(Boolean).map(esc).join(" · ")}</small></span></button>`).join("")
+    : `<p class="hint">${productos.some(p => !esCarpeta(p)) ? "No hay productos con ese nombre." : "Todavía no hay productos."}</p>`;
+}
+$("#codBuscar").addEventListener("input", pintarCodLista);
+// Después de asignar o crear, el código hace lo que se quería al escanearlo
+function seguirConCodigo(c, desde){
+  if (desde === "stock" && $("#dlgStock").open) { const r = scanStock(c); if (r.msg) toast(r.msg); }
+  else if (desde === "venta") { const r = scanVenta(c); toast(r.msg); }
+}
+$("#codLista").addEventListener("click", e => {
+  const b = e.target.closest("[data-asignar]"); if (!b || !codElegir) return;
+  const p = productos.find(x => x.id === b.dataset.asignar); if (!p) return;
+  const { c, desde } = codElegir; codElegir = null;
+  p.codigo = c; guardarProductos(); $("#dlgCodigo").close();
+  if (desde === "edicion") { render(); toast(`Código guardado en ${p.nombre}`); return; }
+  seguirConCodigo(c, desde);
+});
+$("#codNuevo").onclick = () => {
+  if (!codElegir) return;
+  const { c, desde } = codElegir; codElegir = null;
+  $("#dlgCodigo").close();
+  abrirItem(null, c, { desdeStock: desde === "stock", despues: () => {
+    if (desde === "stock" && $("#dlgStock").open) renderStockConservando();
+    seguirConCodigo(c, desde);
+  } });
+};
+$("#dlgCodigo").addEventListener("close", () => { codElegir = null; });
+// Vuelve a dibujar Cargar stock sin perder lo que ya se escribió
+function renderStockConservando(){
+  const vals = {}; document.querySelectorAll("#stockRows input").forEach(i => vals[i.id] = i.value);
+  renderStock();
+  for (const id in vals) { const el = document.getElementById(id); if (el && el.value !== vals[id]) { el.value = vals[id]; el.dispatchEvent(new Event("input", { bubbles: true })); } }
+}
+
+/* Buscar nombre y foto del producto en Open Food Facts (base pública y gratuita) */
+function nombreWeb(p){
+  let n = (p.product_name_es || p.product_name || "").trim().replace(/\s+/g, " ");
+  const marca = (p.brands || "").split(",")[0].trim();
+  if (!n) return "";
+  if (marca && !n.toLowerCase().includes(marca.toLowerCase())) n += " " + marca;
+  const cant = (p.quantity || "").trim();
+  if (cant && cant.length <= 12 && !n.toLowerCase().includes(cant.toLowerCase())) n += " " + cant;
+  return n.slice(0, 60);
+}
+async function buscarProductoWeb(c){
+  if (!/^\d{8,14}$/.test(c)) return;
+  const yo = itemEd, info = $("#itemInfo");
+  const vigente = () => itemEd === yo && $("#dlgItem").open && $("#itemCodigo").value.trim() === c;
+  info.textContent = "Buscando el producto en internet…"; info.hidden = false;
+  let p = null;
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,product_name_es,brands,quantity,image_front_small_url,image_front_url`);
+    const d = await r.json();
+    p = d && d.status === 1 ? d.product : null;
+  } catch {
+    if (vigente()) info.textContent = "Sin conexión: escribí el nombre a mano.";
+    return;
+  }
+  if (!vigente()) return;
+  const nombre = p ? nombreWeb(p) : "";
+  if (!nombre) { info.textContent = "No lo encontré en la base de productos: escribí el nombre a mano."; return; }
+  if (!$("#itemNombre").value.trim()) $("#itemNombre").value = nombre;
+  info.textContent = "Nombre y foto sacados de Open Food Facts. Revisalos y poné el precio.";
+  const url = p.image_front_small_url || p.image_front_url;
+  if (url && !yo.imagen) {
+    try {
+      const img = await guardarImagen(await (await fetch(url)).blob());
+      if (itemEd === yo && !yo.imagen) { yo.imagen = img; pintarItem(); }
+    } catch {}
+  }
+}
+
+// El aviso va en la capa de arriba para que se vea aunque haya una ventana abierta
+function verToast(el, ms){
+  el.hidden = false;
+  try { if (el.matches(":popover-open")) el.hidePopover(); el.showPopover(); } catch {}
+  clearTimeout(el._t); el._t = setTimeout(() => ocultarToast(el), ms);
+}
+function ocultarToast(el){ el.hidden = true; clearTimeout(el._t); try { el.hidePopover(); } catch {} }
+function toast(t){ const el=$("#toast"); el.textContent=t; verToast(el, 2200); }
 let ventaCobrada = null;
 function preguntarImpresion(v){
   ventaCobrada = v;
@@ -2210,8 +2349,8 @@ $("#dlgCobrado").addEventListener("close", () => {
 function toastAccion(t, label, fn, ms = 6000){
   const el=$("#toast"); el.innerHTML=""; const sp=document.createElement("span"); sp.textContent=t;
   const b=document.createElement("button"); b.className="undo"; b.type="button"; b.textContent=label;
-  b.onclick=()=>{ el.hidden=true; clearTimeout(el._t); fn(); };
-  el.append(sp,b); el.hidden=false; clearTimeout(el._t); el._t=setTimeout(()=>el.hidden=true,ms);
+  b.onclick=()=>{ ocultarToast(el); fn(); };
+  el.append(sp,b); verToast(el, ms);
 }
 // Si hay una carpeta abierta y nadie toca nada por 30 segundos, vuelve a la pantalla principal
 let tInactivo = null;
@@ -2326,7 +2465,7 @@ if ("serviceWorker" in navigator) {
     <button type="button" class="btn go" id="kioOk" style="width:100%;margin-top:12px;justify-content:center">Entrar al kiosco</button>
     </div>
     <button type="button" class="btn ghost" id="actVolver" style="width:100%;justify-content:center;margin-top:10px" hidden>Volver</button>
-    <p style="font-size:11px;opacity:.6;margin:14px 0 0">Versión 17</p>
+    <p style="font-size:11px;opacity:.6;margin:14px 0 0">Versión <span class="verApp"></span></p>
   </div>
 </div>
 <style>

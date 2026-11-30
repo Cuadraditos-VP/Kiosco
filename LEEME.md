@@ -17,9 +17,13 @@ Los datos se guardan en cada dispositivo. Usá el botón de exportar para hacer 
 - La primera vez necesita internet. Abrila dos veces con conexión para que quede todo guardado.
 
 ## Código de barras
-- Cada producto puede tener su código: en modo edición, abrí el producto y escaneá o escribí el
-  **Código de barras**. Si escaneás un código que no está cargado (en modo edición), se abre
-  *Nuevo producto* con el código ya puesto.
+- El código de barras es solo un número: la app aprende una vez de qué producto es y después
+  lo reconoce siempre.
+- Si escaneás un código que no está cargado, la app pregunta: **Es un producto nuevo** o elegís
+  uno que ya tenés (y le queda guardado ese código).
+- Al crear un producto nuevo con código, la app busca el nombre y la foto en
+  [Open Food Facts](https://world.openfoodfacts.org) (base pública y gratuita). El precio lo ponés
+  vos. Necesita internet y no tiene todos los productos: si no lo encuentra, se escribe a mano.
 - **Para vender:** escaneá el producto y se suma al ticket.
 - **Cargar stock:** con la ventana abierta, cada escaneo suma 1 en *Ingresa* de ese producto.
 - **Con lector de mano (USB o Bluetooth):** se enchufa y listo, no hay que tocar nada.
@@ -54,4 +58,4 @@ En la consola de Firebase → Realtime Database → Reglas, agregar dentro de `"
 ## Al actualizar
 Cada vez que reemplaces `index.html`, subí la versión en `sw.js`:
 `const VERSION = "kyrikiosco-v8";` → v9, v10…
-y el número de "Versión" que se ve abajo de la pantalla inicial en `index.html`.
+y `const VERSION_APP = 18;` en `index.html` (es el número que se ve en **Menú**, abajo de todo).
