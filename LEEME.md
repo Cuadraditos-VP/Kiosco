@@ -44,3 +44,4 @@ En la consola de Firebase → Realtime Database → Reglas, agregar dentro de `"
 ## Al actualizar
 Cada vez que reemplaces `index.html`, subí la versión en `sw.js`:
 `const VERSION = "kyrikiosco-v8";` → v9, v10…
+y el número de "Versión" que se ve abajo de la pantalla inicial en `index.html`.
