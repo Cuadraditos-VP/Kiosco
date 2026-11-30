@@ -2129,7 +2129,7 @@ pintarTitulo();
 
 <script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {}));
 }
 </script>
 <div id="activar" hidden>
@@ -2156,6 +2156,7 @@ if ("serviceWorker" in navigator) {
     <button type="button" class="btn go" id="kioOk" style="width:100%;margin-top:12px;justify-content:center">Entrar al kiosco</button>
     </div>
     <button type="button" class="btn ghost" id="actVolver" style="width:100%;justify-content:center;margin-top:10px" hidden>Volver</button>
+    <p style="font-size:11px;opacity:.6;margin:14px 0 0">Versión 15</p>
   </div>
 </div>
 <style>
