@@ -304,6 +304,9 @@ dialog::backdrop{background:var(--scrim)}
 .dlg{display:flex;flex-direction:column;max-height:calc(100vh - 48px)}
 .dlg header{border:0;padding:20px 20px 0;align-items:center}
 .dlg h3{font-family:var(--f-display);font-size:24px;margin:0}
+.xclose{flex:none;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;margin-left:auto}
+.xclose svg{width:20px;height:20px}
+.dlg header:has(.xclose){display:flex;gap:8px;align-items:center}
 .dlg .body{padding:16px 20px;overflow:auto;display:grid;gap:10px;grid-auto-rows:max-content;align-content:start}
 .dlg footer{padding:14px 20px 20px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
 .seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px}
@@ -423,9 +426,8 @@ dialog::backdrop{background:var(--scrim)}
 
 <dialog id="dlgHoy">
   <div class="dlg">
-    <header><h3>Ventas de hoy</h3><strong id="hoyTotal" style="font-family:var(--f-num)"></strong></header>
+    <header><h3>Ventas de hoy</h3><strong id="hoyTotal" style="font-family:var(--f-num);margin-left:auto"></strong><button type="button" class="xclose" data-close aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="body"><div id="hoyMet"></div><ol class="vlist" id="hoyList"></ol></div>
-    <footer><button type="button" class="btn ghost" data-close>Cerrar</button></footer>
   </div>
 </dialog>
 
@@ -497,7 +499,7 @@ dialog::backdrop{background:var(--scrim)}
 
 <dialog id="dlgCaja" class="wide">
   <div class="dlg">
-    <header><h3 id="cajaTitulo">Caja</h3><button type="button" class="btn ghost" data-close>Cerrar</button></header>
+    <header><h3 id="cajaTitulo">Caja</h3><button type="button" class="xclose" data-close aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="body" id="cajaBody"></div>
     <div class="body solo-enc" style="padding-top:0"><button type="button" class="btn danger" id="encSalir" style="width:100%;justify-content:center">Salir del kiosco en este equipo</button></div>
   </div>
@@ -526,7 +528,7 @@ dialog::backdrop{background:var(--scrim)}
 
 <dialog id="dlgMenu" class="sheet">
   <div class="dlg">
-    <header><h3>Menú</h3><span class="save" id="save"></span></header>
+    <header><h3>Menú</h3><span class="save" id="save" style="margin-left:auto"></span><button type="button" class="xclose" data-close aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="body menu">
       <button class="item" id="openCaja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V5h10v5"/><path d="M8 15h8"/></svg>Caja (abrir / cerrar)</button>
       <button class="item" id="openEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
@@ -538,7 +540,6 @@ dialog::backdrop{background:var(--scrim)}
       </div>
       <input type="file" id="fileImport" accept=".json,application/json" hidden>
     </div>
-    <footer><button type="button" class="btn ghost" data-close>Cerrar</button></footer>
   </div>
 </dialog>
 
@@ -564,7 +565,7 @@ dialog::backdrop{background:var(--scrim)}
 
 <dialog id="dlgHist" class="wide">
   <div class="dlg">
-    <header><h3>Historial</h3><button type="button" class="btn ghost" data-close>Cerrar</button></header>
+    <header><h3>Historial</h3><button type="button" class="xclose" data-close aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="body" id="histBody"></div>
   </div>
 </dialog>
@@ -2156,7 +2157,7 @@ if ("serviceWorker" in navigator) {
     <button type="button" class="btn go" id="kioOk" style="width:100%;margin-top:12px;justify-content:center">Entrar al kiosco</button>
     </div>
     <button type="button" class="btn ghost" id="actVolver" style="width:100%;justify-content:center;margin-top:10px" hidden>Volver</button>
-    <p style="font-size:11px;opacity:.6;margin:14px 0 0">Versión 15</p>
+    <p style="font-size:11px;opacity:.6;margin:14px 0 0">Versión 16</p>
   </div>
 </div>
 <style>
