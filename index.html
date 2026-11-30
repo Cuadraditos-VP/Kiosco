@@ -161,6 +161,7 @@ body.encargado #cjEliminar,body.encargado #cjRehacer,body.encargado [data-vercaj
 .compartir .cod{font:700 26px var(--f-num);letter-spacing:.12em}
 #activar .act-sep{border-top:1px solid var(--line);margin:20px 0 6px}
 body.sinclave #btnLogin,body.sinclave #btnClave,body.sinclave #btnSalir,body.sinclave input[type="password"]{display:none!important}   /* sin claves */
+body.sinclave #dlgLogin.dueno .pinin:not([hidden]){display:block!important}   /* la clave del dueño se pide igual */
 .acc{display:flex;gap:8px;align-items:center}
 .menubtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .menubtn.lock{width:40px;height:40px;border-radius:12px;opacity:.5}
@@ -384,6 +385,7 @@ dialog::backdrop{background:var(--scrim)}
     </div>
     <div class="acc">
     <button class="menubtn solo-enc" id="encCaja" title="Caja" aria-label="Caja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V5h10v5"/><path d="M8 15h8"/></svg></button>
+    <button class="menubtn lock solo-enc" id="encDueno" title="Entrar como dueño" aria-label="Entrar como dueño"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
     <button class="menubtn lock solo-caja" id="btnLogin" aria-label="Entrar con clave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
     <button class="menubtn solo-admin" id="openHist" title="Historial" aria-label="Historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
     <button class="menubtn solo-admin" id="openStock" title="Cargar stock" aria-label="Cargar stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></button>
@@ -770,7 +772,7 @@ async function iniciar(){
     db.doc("registro/mesas").onSnapshot(s => {
       if (mesasSucias) return;
       const d = s.exists ? JSON.parse(JSON.stringify(s.data())) : { cantidad: 8, abiertas: {} };
-      mesasCfg = { cantidad: d.cantidad ?? 8, abiertas: d.abiertas || {}, ...(d.pin ? { pin: d.pin } : {}), ...(d.titulo ? { titulo: d.titulo } : {}), ...(d.metOcultos ? { metOcultos: d.metOcultos } : {}), ...(d.conClave ? { conClave: true } : {}) };
+      mesasCfg = { cantidad: d.cantidad ?? 8, abiertas: d.abiertas || {}, ...(d.pin ? { pin: d.pin } : {}), ...(d.titulo ? { titulo: d.titulo } : {}), ...(d.metOcultos ? { metOcultos: d.metOcultos } : {}), ...(d.conClave ? { conClave: true } : {}), ...(d.pinDueno ? { pinDueno: d.pinDueno } : {}) };
       datosListos = true; pintarTitulo();
       if (cuentaActiva !== null) { const k=String(cuentaActiva); mesasCfg.abiertas[k] ||= { items:{}, desde: Date.now() }; carrito = mesasCfg.abiertas[k].items; }
       render();
@@ -1475,18 +1477,36 @@ try { esAdmin = !esEncargado && localStorage.getItem(LS_KEY+"-admin") === "1"; }
 let modoLogin = "entrar";
 function abrirLogin(m){
   modoLogin = m;
-  $("#loginTitulo").textContent = m === "entrar" ? "Clave" : "Nueva clave";
-  $("#loginOk").textContent = m === "entrar" ? "Entrar" : "Guardar";
-  $("#pin2").hidden = m === "entrar";
+  const entra = m === "entrar" || m === "dueno";
+  $("#loginTitulo").textContent = m === "dueno" ? "Clave del dueño" : m === "nuevadueno" ? "Clave para tus otros equipos" : entra ? "Clave" : "Nueva clave";
+  $("#loginOk").textContent = entra ? "Entrar" : "Guardar";
+  $("#dlgLogin").classList.toggle("dueno", m === "dueno" || m === "nuevadueno");
+  $("#pin2").hidden = entra;
   $("#pin1").value = $("#pin2").value = ""; $("#loginErr").hidden = true;
   $("#dlgLogin").showModal(); $("#pin1").focus();
 }
 $("#btnLogin").onclick = () => abrirLogin("entrar");
 $("#btnClave").onclick = () => abrirLogin("cambiar");
+// En un equipo de encargado, el dueño entra con su clave y el equipo pasa a ser del dueño
+$("#encDueno").onclick = () => {
+  if (!mesasCfg.pinDueno) { toast("Primero creá la clave del dueño en Ajustes, en el equipo principal"); return; }
+  abrirLogin("dueno");
+};
 $("#btnSalir").onclick = () => { esAdmin = false; aplicarRol(); toast("Modo caja"); };
 $("#formLogin").addEventListener("submit", e => {
   e.preventDefault();
   const a = $("#pin1").value.trim(), err = $("#loginErr");
+  if (modoLogin === "dueno") {
+    if (!mesasCfg.pinDueno || hashPin(a) !== mesasCfg.pinDueno) { err.textContent = "Clave incorrecta"; err.hidden = false; $("#pin1").value = ""; $("#pin1").focus(); return; }
+    guardarKiosco({ codigo: KIOSCO.codigo, rol: "dueno" });
+    try { localStorage.setItem(LS_KEY+"-admin","1"); } catch {}
+    location.reload(); return;
+  }
+  if (modoLogin === "nuevadueno") {
+    if (a.length < 4) { err.textContent = "Mínimo 4 números"; err.hidden = false; return; }
+    if (a !== $("#pin2").value.trim()) { err.textContent = "No coinciden"; err.hidden = false; return; }
+    mesasCfg.pinDueno = hashPin(a); guardarMesas(); $("#dlgLogin").close(); pintarCompartir(); toast("Clave del dueño guardada"); return;
+  }
   if (modoLogin === "entrar") {
     if (hashPin(a) !== pinActual()) { err.textContent = "Clave incorrecta"; err.hidden = false; $("#pin1").value = ""; $("#pin1").focus(); return; }
     $("#dlgLogin").close(); esAdmin = true; aplicarRol();
@@ -2310,8 +2330,11 @@ function pintarCompartir(){
     box.innerHTML = `<p>Código del kiosco</p><b class="cod">${esc(KIOSCO.codigo)}</b>
       <p>Quien entre con este código puede vender y abrir y cerrar la caja. No puede cambiar productos, precios ni ajustes.</p>
       <button type="button" class="btn go" id="compInvitar">Enviar invitación</button>
+      <p>${mesasCfg.pinDueno ? "Tenés una clave del dueño. En otro equipo tuyo, entrá con el código y tocá el candado para tener todo." : "¿Querés usar otro equipo tuyo (por ejemplo, el celular) con todos los permisos? Creá una clave del dueño, entrá con el código y tocá el candado."}</p>
+      <button type="button" class="btn ghost" id="compClaveDueno">${mesasCfg.pinDueno ? "Cambiar clave del dueño" : "Crear clave del dueño"}</button>
       <button type="button" class="btn ghost" id="compCambiar">Cambiar código (saca a todos)</button>`;
     $("#compInvitar").onclick = invitarKiosco;
+    $("#compClaveDueno").onclick = () => abrirLogin("nuevadueno");
     $("#compCambiar").onclick = () => {
       if (!confirmarCambio) { confirmarCambio = true; $("#compCambiar").textContent = "Tocá de nuevo para confirmar"; return; }
       cambiarCodigoKiosco();
