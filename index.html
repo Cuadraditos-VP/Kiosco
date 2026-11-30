@@ -2135,18 +2135,27 @@ if ("serviceWorker" in navigator) {
 <div id="activar" hidden>
   <div class="act-box">
     <img src="./icons/icon-192.png" alt="" width="64" height="64">
-    <h2>Activar Cuadraditos Kiosco</h2>
+    <h2 id="actH">Cuadraditos Kiosco</h2>
+    <div id="actElegir">
+      <p>¿Qué querés hacer?</p>
+      <button type="button" class="btn go" id="elegirKio" style="width:100%;justify-content:center;margin-top:6px">Me invitaron a un kiosco</button>
+      <button type="button" class="btn" id="elegirAct" style="width:100%;justify-content:center;margin-top:10px">Compré la app y quiero activarla</button>
+    </div>
+    <div id="actParte" hidden>
     <p>Para usar la app en este equipo, pasale este número a quien te la vendió:</p>
     <div class="act-eq"><b id="actEquipo">——</b><button type="button" class="btn" id="actCopiar">Copiar</button></div>
     <p>Después escribí acá el código que te devuelve:</p>
     <input id="actCodigo" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="123" maxlength="3">
     <p class="act-err" id="actErr" hidden>Ese código no corresponde a este equipo.</p>
     <button type="button" class="btn go" id="actOk">Activar</button>
-    <div class="act-sep"></div>
-    <p>¿Te invitaron a un kiosco? Escribí el código que te pasó el dueño:</p>
+    </div>
+    <div id="kioParte" hidden>
+    <p>Escribí el código de 6 números que te pasó el dueño del kiosco:</p>
     <input id="kioCodigo" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="123456" maxlength="6">
     <p class="act-err" id="kioErr" hidden></p>
-    <button type="button" class="btn" id="kioOk" style="width:100%;margin-top:12px;justify-content:center">Entrar al kiosco</button>
+    <button type="button" class="btn go" id="kioOk" style="width:100%;margin-top:12px;justify-content:center">Entrar al kiosco</button>
+    </div>
+    <button type="button" class="btn ghost" id="actVolver" style="width:100%;justify-content:center;margin-top:10px" hidden>Volver</button>
   </div>
 </div>
 <style>
@@ -2296,8 +2305,23 @@ function echarDelKiosco(k){
 // Encargado: entrar con el código que le pasó el dueño
 function prepararUnirse(){
   const inp = document.getElementById("kioCodigo"), err = document.getElementById("kioErr"), btn = document.getElementById("kioOk");
-  const desdeLink = limpiarKio(new URLSearchParams(location.search).get("kiosco"));
+  // Si vino por el link de invitación, se recuerda el código (la app instalada abre sin el link)
+  const kInv = LS_KEY + "-invitacion";
+  let desdeLink = limpiarKio(new URLSearchParams(location.search).get("kiosco"));
+  try { if (desdeLink.length === 6) localStorage.setItem(kInv, desdeLink); else desdeLink = limpiarKio(localStorage.getItem(kInv)); } catch {}
   if (desdeLink) inp.value = desdeLink;
+  // Primero se elige: unirse a un kiosco o activar la app
+  const $i = id => document.getElementById(id);
+  const ver = parte => {
+    $i("actElegir").hidden = !!parte; $i("actParte").hidden = parte !== "act"; $i("kioParte").hidden = parte !== "kio";
+    $i("actVolver").hidden = !parte;
+    $i("actH").textContent = parte === "act" ? "Activar Cuadraditos Kiosco" : parte === "kio" ? "Entrar a un kiosco" : "Cuadraditos Kiosco";
+    if (parte === "kio") inp.focus(); else if (parte === "act") $i("actCodigo").focus();
+  };
+  $i("elegirKio").onclick = () => ver("kio");
+  $i("elegirAct").onclick = () => ver("act");
+  $i("actVolver").onclick = () => ver(null);
+  ver(desdeLink.length === 6 ? "kio" : null);
   const entrar = async () => {
     const cod = limpiarKio(inp.value);
     if (cod.length !== 6) { err.textContent = "El código del kiosco tiene 6 números."; err.hidden = false; return; }
@@ -2305,7 +2329,7 @@ function prepararUnirse(){
     try {
       if (!(await existeKiosco(cod))) { err.textContent = "No hay ningún kiosco con ese código. Revisalo con el dueño."; err.hidden = false; return; }
       guardarKiosco({ codigo: cod, rol: "encargado" });
-      try { localStorage.removeItem(LS_KEY + "-admin"); } catch {}
+      try { localStorage.removeItem(LS_KEY + "-admin"); localStorage.removeItem(kInv); } catch {}
       location.replace(location.pathname);
     } catch (e) { err.textContent = errorFirebase(e); err.hidden = false; }
     finally { btn.disabled = false; btn.textContent = "Entrar al kiosco"; }
