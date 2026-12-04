@@ -14,6 +14,11 @@ Los datos se guardan en cada dispositivo. Usá el botón de exportar para hacer 
 - **iPhone (Safari):** abrí el link → Compartir → *Agregar a inicio*.
 - Abrila desde el ícono (no desde el navegador). La app muestra un número de equipo de 4 cifras;
   el código de activación (3 números) se saca con el generador de códigos.
+- **Prueba de 7 días:** en el generador de códigos, el *código de prueba* del número de equipo. El cliente lo
+  escribe en el mismo lugar que el de compra (*Compré la app o quiero probarla*). Arriba le aparece *Prueba: te quedan N días*
+  (tocándolo puede poner el código de compra antes). A los 7 días la app se frena y pide el código de compra; con ese
+  código sigue todo lo que cargó. El código de prueba sirve una sola vez por equipo y durante la prueba no se puede
+  compartir el kiosco.
 - La primera vez necesita internet. Abrila dos veces con conexión para que quede todo guardado.
 
 ## Código de barras
@@ -57,5 +62,5 @@ En la consola de Firebase → Realtime Database → Reglas, agregar dentro de `"
 
 ## Al actualizar
 Cada vez que reemplaces `index.html`, subí la versión en `sw.js`:
-`const VERSION = "kyrikiosco-v8";` → v9, v10…
-y `const VERSION_APP = 18;` en `index.html` (es el número que se ve en **Menú**, abajo de todo).
+`const VERSION = "kyrikiosco-v19";` → v20, v21…
+y `const VERSION_APP = 19;` en `index.html` (es el número que se ve en **Menú**, abajo de todo).
