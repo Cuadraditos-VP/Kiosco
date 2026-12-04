@@ -402,6 +402,7 @@ dialog::backdrop{background:var(--scrim)}
   <header class="top">
     <div>
       <h1 id="titulo">Cuadraditos <span>Kiosco</span></h1>
+      <button type="button" class="prueba-chip" id="pruebaChip" hidden></button>
       <button class="hoybtn solo-admin" id="openHoy" aria-label="Ver ventas de hoy"><span class="hoy"><span>Hoy <b id="caja">$ 0</b></span><span><b id="nVentas">0</b> ventas</span><span class="g">Ganancia <b id="gan">—</b></span></span></button>
     </div>
     <div class="acc">
@@ -668,7 +669,7 @@ const LS_KEY = "kyrikiosco-v1";
 // Versión simple: solo mostrador y sin clave. Poner en true para habilitar mesas y clave de administrador en Ajustes.
 const VERSION_AVANZADA = false;
 // Número de versión que se ve en el Menú y en la pantalla inicial. Subirlo junto con sw.js.
-const VERSION_APP = 18;
+const VERSION_APP = 19;
 const pintarVersion = () => document.querySelectorAll(".verApp").forEach(el => el.textContent = VERSION_APP);
 pintarVersion(); document.addEventListener("DOMContentLoaded", pintarVersion);
 const usaClave = () => VERSION_AVANZADA && !!mesasCfg.conClave;
@@ -2448,15 +2449,17 @@ if ("serviceWorker" in navigator) {
     <div id="actElegir">
       <p>¿Qué querés hacer?</p>
       <button type="button" class="btn go" id="elegirKio" style="width:100%;justify-content:center;margin-top:6px">Me invitaron a un kiosco</button>
-      <button type="button" class="btn" id="elegirAct" style="width:100%;justify-content:center;margin-top:10px">Compré la app y quiero activarla</button>
+      <button type="button" class="btn" id="elegirAct" style="width:100%;justify-content:center;margin-top:10px">Compré la app o quiero probarla</button>
     </div>
     <div id="actParte" hidden>
+    <p class="act-fin" id="actFin" hidden>Terminó la prueba de 7 días. Todo lo que cargaste quedó guardado: para seguir usándola, pedí el código de compra.</p>
     <p>Para usar la app en este equipo, pasale este número a quien te la vendió:</p>
     <div class="act-eq"><b id="actEquipo">——</b><button type="button" class="btn" id="actCopiar">Copiar</button></div>
     <p>Después escribí acá el código que te devuelve:</p>
     <input id="actCodigo" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="123" maxlength="3">
     <p class="act-err" id="actErr" hidden>Ese código no corresponde a este equipo.</p>
     <button type="button" class="btn go" id="actOk">Activar</button>
+    <button type="button" class="btn ghost" id="actSeguir" style="width:100%;justify-content:center;margin-top:10px" hidden>Seguir probando</button>
     </div>
     <div id="kioParte" hidden>
     <p>Escribí el código de 6 números que te pasó el dueño del kiosco:</p>
@@ -2481,6 +2484,10 @@ if ("serviceWorker" in navigator) {
 #activar input:focus{outline:2px solid var(--accent);border-color:var(--accent)}
 #activar .act-err{color:var(--danger);font-weight:600}
 #activar #actOk{width:100%;margin-top:12px;justify-content:center}
+#activar .act-fin{background:var(--chip);color:var(--ink);border-radius:12px;padding:12px;font-weight:600}
+.prueba-chip{display:inline-block;margin:4px 0 2px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:3px 12px;font:700 13px var(--f-body);cursor:pointer}
+.prueba-chip.ultimo{border-color:var(--danger);color:var(--danger)}
+.prueba-chip[hidden]{display:none}
 </style>
 <script>
 // Código de activación por dispositivo (compartido por la app y el generador)
@@ -2506,6 +2513,24 @@ function actCodigo(cliente, equipo){
 function actCodigo3(equipo){
   return String(actHash(ACT_SECRETO + "|cuadraditos|" + actLimpiar(equipo))[0] % 1000).padStart(3, "0");
 }
+// Código de prueba (7 días): otros 3 números por equipo, nunca iguales al de compra (lo saca el mismo generador)
+const PRUEBA_DIAS = 7;
+function actPrueba3(equipo){
+  let n = actHash(ACT_SECRETO + "|prueba|" + actLimpiar(equipo))[0] % 1000;
+  if (String(n).padStart(3, "0") === actCodigo3(equipo)) n = (n + 500) % 1000;
+  return String(n).padStart(3, "0");
+}
+// Prueba de este equipo: { eq, desde, visto }. "visto" = la fecha más adelantada que se vio, para que atrasar el reloj no la estire
+function pruebaEstado(){
+  let eq = null, p = null;
+  try { eq = localStorage.getItem(LS_KEY + "-equipo"); p = JSON.parse(localStorage.getItem(LS_KEY + "-prueba") || "null"); } catch {}
+  if (!p || !eq || p.eq !== eq || !p.desde) return null;
+  const ahora = Math.max(Date.now(), p.visto || 0);
+  if (ahora > (p.visto || 0)) { p.visto = ahora; try { localStorage.setItem(LS_KEY + "-prueba", JSON.stringify(p)); } catch {} }
+  const quedan = PRUEBA_DIAS - Math.floor((ahora - p.desde) / 864e5);
+  return { quedan, vencida: quedan <= 0 };
+}
+const enPrueba = () => !equipoActivado() && !KIOSCO?.codigo && !!pruebaEstado() && !pruebaEstado().vencida;
 // Códigos viejos de KyriKiosco y KariKiosco siguen sirviendo
 const ACT_VIEJOS = ["kyrikiosco", "karikiosco"];
 const actValido = (c, eq) => { const x = actLimpiar(c); return x === actCodigo3(eq) || ACT_VIEJOS.some(cl => x === actLimpiar(actCodigo(cl, eq))); };
@@ -2518,31 +2543,75 @@ function equipoActivado(){
 function activacion(arrancar){
   if (KIOSCO?.codigo) { arrancar(); return; }   // los equipos unidos a un kiosco compartido (encargado u otro equipo del dueño) usan la activación del kiosco
   prepararUnirse();
-  const kEq = LS_KEY + "-equipo", kAct = LS_KEY + "-activacion";
-  let eq = null;
+  const kEq = LS_KEY + "-equipo", kAct = LS_KEY + "-activacion", kPr = LS_KEY + "-prueba";
+  let eq = null, arrancada = false;
+  const arrancarUnaVez = () => { if (!arrancada) { arrancada = true; arrancar(); } };
   try { eq = localStorage.getItem(kEq); } catch {}
   const valido = c => actValido(c, eq);
-  if (equipoActivado()) { arrancar(); return; }
+  if (equipoActivado()) { arrancarUnaVez(); return; }
   // Sin activar: el número de equipo tiene que ser de 4 cifras (los viejos con letras se reemplazan)
   if (!/^\d{4}$/.test(eq || "")) {
     const r = new Uint32Array(1); crypto.getRandomValues(r);
     eq = String(1000 + r[0] % 9000);
-    try { localStorage.setItem(kEq, eq); localStorage.removeItem(kAct); } catch {}
+    try { localStorage.setItem(kEq, eq); localStorage.removeItem(kAct); localStorage.removeItem(kPr); } catch {}
   }
   const box = document.getElementById("activar"), inp = document.getElementById("actCodigo"), err = document.getElementById("actErr");
+  const chip = document.getElementById("pruebaChip"), seguir = document.getElementById("actSeguir");
   document.getElementById("actEquipo").textContent = eq;
-  box.hidden = false;
   document.getElementById("actCopiar").onclick = async () => {
     try { await navigator.clipboard.writeText(eq); toast("Número copiado"); } catch { toast("Anotalo: " + eq); }
   };
+  // Cartelito de la prueba arriba; tocarlo abre la pantalla para poner el código de compra
+  const pintarChip = () => {
+    const st = pruebaEstado();
+    if (!st || st.vencida || equipoActivado()) { chip.hidden = true; return; }
+    chip.hidden = false;
+    chip.classList.toggle("ultimo", st.quedan <= 1);
+    chip.textContent = st.quedan <= 1 ? "Prueba: último día" : `Prueba: te quedan ${st.quedan} días`;
+  };
+  const mostrar = (fin) => {
+    box.hidden = false;
+    document.getElementById("actElegir").hidden = true; document.getElementById("kioParte").hidden = true;
+    document.getElementById("actParte").hidden = false;
+    document.getElementById("actVolver").hidden = true;
+    document.getElementById("actH").textContent = "Activar Cuadraditos Kiosco";
+    document.getElementById("actFin").hidden = !fin;
+    seguir.hidden = fin || !enPrueba();
+  };
+  chip.onclick = () => mostrar(false);
+  seguir.onclick = () => { box.hidden = true; err.hidden = true; inp.value = ""; };
   const probar = () => {
-    if (!valido(inp.value)) { err.hidden = false; inp.select(); return; }
-    try { localStorage.setItem(kAct, actLimpiar(inp.value)); } catch {}
-    box.hidden = true; arrancar(); toast("¡Listo! Cuadraditos Kiosco activado");
+    const c = actLimpiar(inp.value);
+    if (valido(c)) {
+      try { localStorage.setItem(kAct, c); } catch {}
+      box.hidden = true; chip.hidden = true; arrancarUnaVez(); toast("¡Listo! Cuadraditos Kiosco activado");
+      return;
+    }
+    if (c && c === actPrueba3(eq)) {
+      const st = pruebaEstado();
+      if (st && st.vencida) { err.textContent = "Ese código de prueba ya se usó en este equipo. Para seguir, pedí el código de compra."; err.hidden = false; inp.select(); return; }
+      if (!st) { const ahora = Date.now(); try { localStorage.setItem(kPr, JSON.stringify({ eq, desde: ahora, visto: ahora })); } catch {} }
+      box.hidden = true; inp.value = ""; arrancarUnaVez(); pintarChip();
+      toast(`¡Listo! Tenés ${pruebaEstado()?.quedan ?? PRUEBA_DIAS} días de prueba`);
+      return;
+    }
+    err.textContent = "Ese código no corresponde a este equipo."; err.hidden = false; inp.select();
   };
   document.getElementById("actOk").onclick = probar;
   inp.addEventListener("keydown", e => { if (e.key === "Enter") probar(); });
   inp.addEventListener("input", () => { err.hidden = true; });
+  // Si se termina la prueba con la app abierta, se frena
+  const revisarFin = () => {
+    if (equipoActivado() || !arrancada) return;
+    const st = pruebaEstado();
+    if (st && st.vencida) { chip.hidden = true; mostrar(true); } else pintarChip();
+  };
+  setInterval(revisarFin, 10 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarFin(); });
+  const st = pruebaEstado();
+  if (st && !st.vencida) { arrancarUnaVez(); pintarChip(); return; }
+  if (st && st.vencida) { mostrar(true); return; }
+  box.hidden = false;
 }
 /* ---------- Kiosco compartido (Firebase, mismo proyecto que la lista del súper) ---------- */
 const firebaseConfig = {
@@ -2683,6 +2752,8 @@ function pintarCompartir(){
       if (!confirmarCambio) { confirmarCambio = true; $("#compCambiar").textContent = "Tocá de nuevo para confirmar"; return; }
       cambiarCodigoKiosco();
     };
+  } else if (!equipoActivado()) {
+    box.innerHTML = `<p>Para compartir el kiosco con un encargado, primero activá la app con el código de compra.</p>`;
   } else {
     box.innerHTML = `<p>Sumá a alguien de confianza, por ejemplo quien queda a cargo. Va a ver este mismo kiosco y podrá vender y abrir y cerrar la caja, pero no cambiar productos, precios ni ajustes. Hace falta internet.</p>
       <button type="button" class="btn go" id="compCrear">Compartir el kiosco</button>`;
